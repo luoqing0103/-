@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -61,6 +63,7 @@ class TransImeService : InputMethodService() {
     private var panelView: LinearLayout? = null
     private var resultText: TextView? = null
     private var sourceText = ""
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreateInputView(): View {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -198,12 +201,12 @@ class TransImeService : InputMethodService() {
                 if (conn.responseCode == 200) {
                     val response = conn.inputStream.bufferedReader().readText()
                     val res = JSONObject(response).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
-                    runOnUiThread { resultText?.text = res }
+                    mainHandler.post { resultText?.text = res }
                 } else {
-                    runOnUiThread { resultText?.text = "请求失败: HTTP ${conn.responseCode}" }
+                    mainHandler.post { resultText?.text = "请求失败: HTTP ${conn.responseCode}" }
                 }
             } catch (e: Exception) {
-                runOnUiThread { resultText?.text = "出错: ${e.message}" }
+                mainHandler.post { resultText?.text = "出错: ${e.message}" }
             }
         }.start()
     }
